@@ -113,6 +113,22 @@ button{border:0;border-radius:9px;padding:12px;font-weight:800;font-size:14px}
   box-shadow:inset 0 0 0 1px #fff;
 }
 
+
+/* Format label topping Seblak Story: 48 x 26 mm */
+.topping-label-preview{
+  width:300px!important; max-width:94%; aspect-ratio:48/26;
+  background:#fff!important; border:0!important; outline:0!important;
+  border-radius:0!important; padding:7px 10px 5px!important;
+  display:flex; flex-direction:column; align-items:stretch; justify-content:space-between;
+  box-shadow:none!important; text-align:center; color:#000;
+}
+.topping-dash{border-top:2px dashed #111;width:100%;margin:0 auto}
+.topping-name{font-size:27px;font-weight:900;line-height:1.05;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.topping-solid{border-top:2px solid #111;width:100%;margin:0 auto}
+.topping-price-row{display:flex;align-items:center;justify-content:stretch;min-height:44%;gap:0}
+.topping-rp{width:24%;font-size:22px;font-weight:900;border-right:2px solid #111;align-self:stretch;display:flex;align-items:center;justify-content:center}
+.topping-price{flex:1;font-size:43px;font-weight:900;line-height:1;white-space:nowrap;letter-spacing:-1px;display:flex;align-items:center;justify-content:center}
+
 </style>
 </head>
 <body>
@@ -237,11 +253,13 @@ button{border:0;border-radius:9px;padding:12px;font-weight:800;font-size:14px}
 
 <section class="card preview">
 <h2 id="previewHeading">Preview Label 80mm</h2>
-<div class="paper price-card" style="background:#fff;border:4px solid #111!important;border-radius:18px;padding:14px 10px!important">
-  <div class="store" id="pStore">SEBLAK STORY</div>
-  <div class="name" id="pName">NAMA BARANG</div>
-  <div class="price-highlight">
-    <div class="price" id="pPrice" style="color:#fff;margin:0">Rp4.000</div>
+<div class="paper topping-label-preview" aria-label="Preview label topping">
+  <div class="topping-dash"></div>
+  <div class="topping-name" id="pName">NAMA TOPING</div>
+  <div class="topping-solid"></div>
+  <div class="topping-price-row">
+    <div class="topping-rp">Rp</div>
+    <div class="topping-price" id="pPrice">4.000</div>
   </div>
 </div>
 </section>
@@ -261,15 +279,14 @@ function rupiah(v){
   return v?'Rp'+Number(v).toLocaleString('id-ID'):'Rp0';
 }
 function updatePreview(){
-  $('pName').textContent=$('name').value.trim()||'NAMA BARANG';
-  $('pPrice').textContent=rupiah($('price').value);
-  $('pStore').textContent=$('store').value.trim()||'SEBLAK STORY';
-  const s=$('size').value, k=getPrintScale();
-  $('pName').style.fontSize=(s==='large'?31:s==='small'?21:26)*k+'px';
-  $('pPrice').style.fontSize=(s==='large'?56:s==='small'?38:48)*k+'px';
-  $('previewHeading').textContent='Preview Label '+$('paperWidth').value+'mm';
-  document.querySelector('.paper').style.width=$('paperWidth').value==='58'?'min(300px,78%)':'min(360px,80%)';
-  document.querySelector('.price-card').style.padding=(14*k)+'px '+(10*k)+'px';
+  $('pName').textContent=$('name').value.trim()||'NAMA TOPING';
+  const raw=$('price').value.replace(/\\D/g,'');
+  $('pPrice').textContent=raw?Number(raw).toLocaleString('id-ID'):'4.000';
+  $('previewHeading').textContent='Preview Label Topping 48 × 26 mm';
+  const label=$('.topping-label-preview');
+  label.style.width='min(360px,94%)';
+  $('pName').style.fontSize='27px';
+  $('pPrice').style.fontSize='43px';
 }
 ['name','price','store','size'].forEach(x=>$(x).addEventListener('input',updatePreview));
 $('paperWidth').addEventListener('change',updatePreview);
@@ -372,71 +389,40 @@ async function printDirect(silent=false){
   const name=$('name').value.trim(), priceRaw=$('price').value.replace(/\D/g,'');
   if(!name||!priceRaw){if(!silent)alert('Isi nama barang dan harga.');return false}
   try{
-    const store=$('store').value.trim()||'SEBLAK STORY';
-    const price='Rp'+Number(priceRaw).toLocaleString('id-ID');
-    const width=getPrintWidth(), scale=width/576, side=Math.round(26*scale), size=$('size').value;
-    const nameFont=Math.round((size==='large'?46:size==='small'?34:42)*scale);
-    const storeFont=Math.round(25*scale);
-    const priceFont=Math.round((price.length>10?43:price.length>8?50:size==='large'?64:size==='small'?46:58)*scale);
-    const measure=document.createElement('canvas').getContext('2d');
-    measure.font=`bold ${nameFont}px Arial`;
-    const maxNameWidth=width-side*2-24;
-    const words=name.toUpperCase().split(/\s+/), lines=[]; let line='';
-    for(const word of words){
-      const candidate=line?line+' '+word:word;
-      if(measure.measureText(candidate).width>maxNameWidth && line){lines.push(line);line=word}else line=candidate;
-    }
-    if(line)lines.push(line);
-    const nameLineH=nameFont*1.18;
-    const storeH=storeFont+18*scale, top=30*scale, afterStore=22*scale, beforePrice=24*scale;
-    const priceBoxH=priceFont+34*scale, bottom=34*scale;
-    const height=Math.max(Math.round(280*scale),Math.ceil(top+storeH+afterStore+lines.length*nameLineH+beforePrice+priceBoxH+bottom));
-    const canvas=document.createElement('canvas'); canvas.width=width; canvas.height=height;
+    const width=getPrintWidth(), paperMm=$('paperWidth').value==='58'?58:80;
+    const labelW=Math.round(width*48/paperMm), labelH=Math.round(width*26/paperMm);
+    const offsetX=Math.round((width-labelW)/2), scale=width/paperMm;
+    const price=Number(priceRaw).toLocaleString('id-ID');
+    const canvas=document.createElement('canvas');canvas.width=width;canvas.height=labelH;
     const c=canvas.getContext('2d',{willReadFrequently:true});
-    c.fillStyle='#fff'; c.fillRect(0,0,width,height);
-    function rr(x,y,w,h,r,fill,stroke,lw=1){
-      c.beginPath();
-      if(c.roundRect)c.roundRect(x,y,w,h,r);
-      else {c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y)}
-      if(fill){c.fillStyle=fill;c.fill()} if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke()}
+    c.fillStyle='#fff';c.fillRect(0,0,width,labelH);c.fillStyle='#000';c.strokeStyle='#000';
+    c.textAlign='center';c.textBaseline='middle';
+    c.save();c.setLineDash([2.2*scale,1.4*scale]);c.lineWidth=Math.max(1,0.9*scale);
+    c.beginPath();c.moveTo(offsetX+2.5*scale,1*scale);c.lineTo(offsetX+labelW-2.5*scale,1*scale);c.stroke();c.restore();
+    let nameFont=Math.round(17*96/72), maxNameW=labelW-4*scale;
+    c.font=`900 ${nameFont}px Arial`;
+    while(c.measureText(name.toUpperCase()).width>maxNameW && nameFont>13){nameFont--;c.font=`900 ${nameFont}px Arial`;}
+    c.fillText(name.toUpperCase(),width/2,7*scale,maxNameW);
+    c.lineWidth=Math.max(1,0.9*scale);
+    c.beginPath();c.moveTo(offsetX+2.5*scale,14.3*scale);c.lineTo(offsetX+labelW-2.5*scale,14.3*scale);c.stroke();
+    const dividerX=offsetX+10.2*scale;
+    c.lineWidth=Math.max(1,1*scale);c.beginPath();c.moveTo(dividerX,15.2*scale);c.lineTo(dividerX,23.7*scale);c.stroke();
+    c.font=`900 ${Math.round(14*96/72)}px Arial`;
+    c.fillText('Rp',offsetX+5.1*scale,19.3*scale);
+    let priceFont=Math.round(25*96/72), priceMaxW=labelW-15*scale;
+    c.font=`900 ${priceFont}px Arial`;
+    while(c.measureText(price).width>priceMaxW && priceFont>20){priceFont--;c.font=`900 ${priceFont}px Arial`;}
+    c.fillText(price,dividerX+(labelW-10.2*scale)/2,20*scale,priceMaxW);
+    const image=c.getImageData(0,0,width,labelH).data;
+    const bytesPerRow=Math.ceil(width/8),raster=new Uint8Array(bytesPerRow*labelH);
+    for(let yy=0;yy<labelH;yy++)for(let xx=0;xx<width;xx++){
+      const i=(yy*width+xx)*4,gray=(image[i]*299+image[i+1]*587+image[i+2]*114)/1000;
+      if(gray<200)raster[yy*bytesPerRow+(xx>>3)]|=(0x80>>(xx&7));
     }
-    // Background putih penuh agar piksel transparan tidak salah dibaca printer.
-    rr(8,8,width-16,height-16,30,'#fff','#000',7);
-    rr(18,18,width-36,height-36,22,null,'#000',2);
-    c.textAlign='center'; c.textBaseline='top'; c.fillStyle='#000';
-    c.font=`bold ${storeFont}px monospace`;
-    c.fillText(store.toUpperCase(),width/2,top);
-    let y=top+storeH+afterStore;
-    c.font=`bold ${nameFont}px Arial`;
-    c.lineJoin='round'; c.lineWidth=1.4;
-    for(const l of lines){c.fillText(l,width/2,y,maxNameWidth);c.strokeText(l,width/2,y,maxNameWidth);y+=nameLineH}
-    y+=beforePrice;
-    const bx=side,bw=width-side*2;
-    // Kotak harga tetap tegas; teks hitam di bidang putih agar pasti terbaca printer thermal.
-    rr(bx,y,bw,priceBoxH,16,'#fff','#000',5);
-    rr(bx+5,y+5,bw-10,priceBoxH-10,12,null,'#000',1.5);
-    c.fillStyle='#000'; c.font=`bold ${priceFont}px Arial`; c.textBaseline='middle';
-    c.fillText(price,width/2,y+priceBoxH/2,bw-30);
-    c.strokeText(price,width/2,y+priceBoxH/2,bw-30);
-
-    const image=c.getImageData(0,0,width,height).data;
-    const bytesPerRow=Math.ceil(width/8), raster=new Uint8Array(bytesPerRow*height);
-    for(let yy=0;yy<height;yy++) for(let xx=0;xx<width;xx++){
-      const i=(yy*width+xx)*4, a=image[i+3]/255;
-      const r=image[i]*a+255*(1-a), g=image[i+1]*a+255*(1-a), b=image[i+2]*a+255*(1-a);
-      const gray=(r*299+g*587+b*114)/1000;
-      if(gray<200) raster[yy*bytesPerRow+(xx>>3)]|=(0x80>>(xx&7));
-    }
-    // GS v 0 raster: kirim gambar, beri jarak kertas, lalu potong setelah data terkirim.
-    const header=Uint8Array.from([0x1B,0x40,0x1D,0x76,0x30,0x00,bytesPerRow&255,(bytesPerRow>>8)&255,height&255,(height>>8)&255]);
-    const FEED=Uint8Array.from([10,10,10,10]);
-    const CUT=Uint8Array.from([0x1D,0x56,0x00]);
-    await writeChunks(header);
-    await writeChunks(raster);
-    await writeChunks(FEED);
-    await new Promise(r=>setTimeout(r,250));
-    await writeChunks(CUT);
-    log('Label bitmap berhasil dicetak dan perintah cut telah dikirim.');
+    const header=Uint8Array.from([0x1B,0x40,0x1D,0x76,0x30,0x00,bytesPerRow&255,(bytesPerRow>>8)&255,labelH&255,(labelH>>8)&255]);
+    await writeChunks(header);await writeChunks(raster);await writeChunks(Uint8Array.from([10,10,10]));
+    await new Promise(r=>setTimeout(r,250));await writeChunks(Uint8Array.from([0x1D,0x56,0x00]));
+    log('Label topping 48 x 26 mm berhasil dicetak; separator atas putus-putus; perintah cut dikirim.');
     return true;
   }catch(e){log('Gagal mencetak: '+e.message);if(!silent)alert('Gagal mencetak: '+e.message);return false}
 }
