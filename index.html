@@ -391,6 +391,7 @@ async function printDirect(silent=false){
   if(!name||!priceRaw){if(!silent)alert('Isi nama barang dan harga.');return false}
   try{
     const width=getPrintWidth();
+    const paperMm=$('paperWidth').value==='58'?58:80;
     // Label memenuhi seluruh lebar kertas. Rasio desain dipertahankan 48:26.
     const labelW=width, labelH=Math.round(width*26/48);
     const offsetX=0, scale=width/48;
