@@ -282,9 +282,10 @@ function updatePreview(){
   $('pName').textContent=$('name').value.trim()||'NAMA TOPING';
   const raw=$('price').value.replace(/\\D/g,'');
   $('pPrice').textContent=raw?Number(raw).toLocaleString('id-ID'):'4.000';
-  $('previewHeading').textContent='Preview Label Topping 48 × 26 mm';
+  const paperMm=$('paperWidth').value==='58'?58:80;
+  $('previewHeading').textContent='Preview Label Full Width '+paperMm+'mm';
   const label=$('.topping-label-preview');
-  label.style.width='min(360px,94%)';
+  label.style.width='min(100%, '+(paperMm===58?'384':'576')+'px)';
   $('pName').style.fontSize='27px';
   $('pPrice').style.fontSize='43px';
 }
@@ -369,14 +370,14 @@ $('connectBtn').onclick=connect;
 $('disconnectBtn').onclick=()=>{if(device?.gatt?.connected)device.gatt.disconnect()};
 
 async function writeChunks(data){
+  // Paket 180 byte menjaga kompatibilitas BLE printer; jeda hanya kecil untuk WRITE_NR.
   const chunk=180;
+  const noResponse=!!characteristic.properties.writeWithoutResponse;
   for(let i=0;i<data.length;i+=chunk){
     const part=data.slice(i,i+chunk);
-    if(characteristic.properties.writeWithoutResponse)
-      await characteristic.writeValueWithoutResponse(part);
-    else
-      await characteristic.writeValue(part);
-    await new Promise(r=>setTimeout(r,35));
+    if(noResponse) await characteristic.writeValueWithoutResponse(part);
+    else await characteristic.writeValue(part);
+    if(noResponse && i+chunk<data.length) await new Promise(r=>setTimeout(r,6));
   }
 }
 
@@ -389,9 +390,10 @@ async function printDirect(silent=false){
   const name=$('name').value.trim(), priceRaw=$('price').value.replace(/\D/g,'');
   if(!name||!priceRaw){if(!silent)alert('Isi nama barang dan harga.');return false}
   try{
-    const width=getPrintWidth(), paperMm=$('paperWidth').value==='58'?58:80;
-    const labelW=Math.round(width*48/paperMm), labelH=Math.round(width*26/paperMm);
-    const offsetX=Math.round((width-labelW)/2), scale=width/paperMm;
+    const width=getPrintWidth();
+    // Label memenuhi seluruh lebar kertas. Rasio desain dipertahankan 48:26.
+    const labelW=width, labelH=Math.round(width*26/48);
+    const offsetX=0, scale=width/48;
     const price=Number(priceRaw).toLocaleString('id-ID');
     const canvas=document.createElement('canvas');canvas.width=width;canvas.height=labelH;
     const c=canvas.getContext('2d',{willReadFrequently:true});
@@ -422,7 +424,7 @@ async function printDirect(silent=false){
     const header=Uint8Array.from([0x1B,0x40,0x1D,0x76,0x30,0x00,bytesPerRow&255,(bytesPerRow>>8)&255,labelH&255,(labelH>>8)&255]);
     await writeChunks(header);await writeChunks(raster);await writeChunks(Uint8Array.from([10,10,10]));
     await new Promise(r=>setTimeout(r,250));await writeChunks(Uint8Array.from([0x1D,0x56,0x00]));
-    log('Label topping 48 x 26 mm berhasil dicetak; separator atas putus-putus; perintah cut dikirim.');
+    log('Label full-width berhasil dicetak; perintah auto-cut dikirim.');
     return true;
   }catch(e){log('Gagal mencetak: '+e.message);if(!silent)alert('Gagal mencetak: '+e.message);return false}
 }
@@ -447,7 +449,7 @@ $('printAllBtn').onclick=async()=>{
       btn.textContent='Mencetak '+(i+1)+' / '+items.length+'…';
       const ok=await printDirect(true);
       if(ok)success++; else {failed++;break;}
-      await new Promise(r=>setTimeout(r,350));
+      await new Promise(r=>setTimeout(r,100));
     }
     log('Cetak daftar harga selesai: '+success+' berhasil, '+failed+' gagal.');
     alert('Cetak selesai.\nBerhasil: '+success+'\nGagal: '+failed);
