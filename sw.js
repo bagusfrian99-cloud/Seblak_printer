@@ -1,5 +1,5 @@
 
-const CACHE_NAME = 'seblak-story-thermal-v5-fullwidth-fast-20261207';
+const CACHE_NAME = 'seblak-story-thermal-v6-fontbesar-20261207';
 
 const APP_SHELL = [
   './',
