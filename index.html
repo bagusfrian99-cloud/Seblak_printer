@@ -401,19 +401,20 @@ async function printDirect(silent=false){
     c.textAlign='center';c.textBaseline='middle';
     c.save();c.setLineDash([2.2*scale,1.4*scale]);c.lineWidth=Math.max(1,0.9*scale);
     c.beginPath();c.moveTo(offsetX+2.5*scale,1*scale);c.lineTo(offsetX+labelW-2.5*scale,1*scale);c.stroke();c.restore();
-    let nameFont=Math.round(17*96/72*scale), maxNameW=labelW-4*scale;
+    const fontScale=paperMm/48;
+    let nameFont=Math.round(17*96/72*fontScale), maxNameW=labelW-4*scale;
     c.font=`900 ${nameFont}px Arial`;
-    while(c.measureText(name.toUpperCase()).width>maxNameW && nameFont>13*scale){nameFont--;c.font=`900 ${nameFont}px Arial`;}
+    while(c.measureText(name.toUpperCase()).width>maxNameW && nameFont>13*96/72*fontScale){nameFont--;c.font=`900 ${nameFont}px Arial`;}
     c.fillText(name.toUpperCase(),width/2,7*scale,maxNameW);
     c.lineWidth=Math.max(1,0.9*scale);
     c.beginPath();c.moveTo(offsetX+2.5*scale,14.3*scale);c.lineTo(offsetX+labelW-2.5*scale,14.3*scale);c.stroke();
     const dividerX=offsetX+10.2*scale;
     c.lineWidth=Math.max(1,1*scale);c.beginPath();c.moveTo(dividerX,15.2*scale);c.lineTo(dividerX,23.7*scale);c.stroke();
-    c.font=`900 ${Math.round(14*96/72*scale)}px Arial`;
+    c.font=`900 ${Math.round(14*96/72*fontScale)}px Arial`;
     c.fillText('Rp',offsetX+5.1*scale,19.3*scale);
-    let priceFont=Math.round(25*96/72*scale), priceMaxW=labelW-15*scale;
+    let priceFont=Math.round(25*96/72*fontScale), priceMaxW=labelW-15*scale;
     c.font=`900 ${priceFont}px Arial`;
-    while(c.measureText(price).width>priceMaxW && priceFont>20*scale){priceFont--;c.font=`900 ${priceFont}px Arial`;}
+    while(c.measureText(price).width>priceMaxW && priceFont>20*96/72*fontScale){priceFont--;c.font=`900 ${priceFont}px Arial`;}
     c.fillText(price,dividerX+(labelW-10.2*scale)/2,20*scale,priceMaxW);
     const image=c.getImageData(0,0,width,labelH).data;
     const bytesPerRow=Math.ceil(width/8),raster=new Uint8Array(bytesPerRow*labelH);
